@@ -422,6 +422,11 @@ ValueError: malformed file: b.json
 This includes `logger.exception(e)` outside an `except` block, which stdlib would print with `NoneType: None` instead
   `{python} tests('test_x1_exception_outside_handler')`.
 
+An exception that was never raised has no traceback, e.g. one created only to be yielded as a value.
+kloggy's output still shows what `exc_info=e` would: the exception type, notes added via `add_note()` and the cause chain,
+  just without the `Traceback (most recent call last):` part, e.g. `KeyError: 'id'` rather than just `'id'` `{python} tests('test_x1_never_raised')`.
+A cause that was raised shows its traceback as usual `{python} tests('test_x1_never_raised_cause')`.
+
 Below ERROR, it's just the message: e.g. warnings are often expected failures, like a skipped file `{python} tests('test_x1_warning')`.
 An explicit `exc_info` always wins, also `exc_info=False` asking for no traceback `{python} tests('test_x1_explicit_exc_info')`.
 

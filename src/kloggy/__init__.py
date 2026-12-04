@@ -85,22 +85,19 @@ def _drop(record: logging.LogRecord) -> None:
 
 class _Formatter(colorlog.ColoredFormatter):
     """
-    colorlog's formatter, but an exception logged as the message at ERROR and above shows its traceback (X1).
+    colorlog's formatter, but an exception logged as the message at ERROR and above is shown as with exc_info=e (X1):
+      its traceback, or for one that was never raised, its type, notes and cause chain.
     """
 
     def format(self, record: logging.LogRecord) -> str:
         exc = record.msg
         # (None, None, None) is what e.g. logger.exception(e) outside an except block gives
         no_exc_info = record.exc_info is None or record.exc_info == (None, None, None)
-        if (
-            isinstance(exc, BaseException)
-            and exc.__traceback__ is not None
-            and record.levelno >= logging.ERROR
-            and no_exc_info
-        ):
+        if isinstance(exc, BaseException) and record.levelno >= logging.ERROR and no_exc_info:
             # on a copy: stdlib caches the formatted traceback on the record, so other handlers would see it
-            # the copy is cheap, ~1% of formatting the traceback
+            # the copy is cheap: ~1% of formatting a traceback, or ~20% for a never-raised exception, which has none
             record = copy.copy(record)
+            # __traceback__ is None if it was never raised, e.g. yielded as a value: stdlib still prints the type line, notes and causes
             record.exc_info = (type(exc), exc, exc.__traceback__)
             record.exc_text = None
         return super().format(record)

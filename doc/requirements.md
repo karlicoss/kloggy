@@ -455,7 +455,7 @@ It's small, has no dependencies except `colorama` on Windows, and is actively ma
 ### X1: Exceptions logged as the message show their traceback
 
 When an exception is logged as the message at ERROR or above, [kloggy's output](#output) shows its traceback, even outside an `except` block
-(test: [`x1_error`](../src/kloggy/tests/test_exceptions.py#L25 "test_x1_error")).
+(test: [`x1_error`](../src/kloggy/tests/test_exceptions.py#L34 "test_x1_error")).
 
 E.g. errors collected while processing, to keep going and report them at the end:
 
@@ -488,13 +488,18 @@ ValueError: malformed file: b.json
 ```
 
 This includes `logger.exception(e)` outside an `except` block, which stdlib would print with `NoneType: None` instead
-(test: [`x1_exception_outside_handler`](../src/kloggy/tests/test_exceptions.py#L41 "test_x1_exception_outside_handler")).
+(test: [`x1_exception_outside_handler`](../src/kloggy/tests/test_exceptions.py#L50 "test_x1_exception_outside_handler")).
 
-Below ERROR, it's just the message: e.g. warnings are often expected failures, like a skipped file (test: [`x1_warning`](../src/kloggy/tests/test_exceptions.py#L57 "test_x1_warning")).
-An explicit `exc_info` always wins, also `exc_info=False` asking for no traceback (test: [`x1_explicit_exc_info`](../src/kloggy/tests/test_exceptions.py#L71 "test_x1_explicit_exc_info")).
+An exception that was never raised has no traceback, e.g. one created only to be yielded as a value.
+kloggy's output still shows what `exc_info=e` would: the exception type, notes added via `add_note()` and the cause chain,
+just without the `Traceback (most recent call last):` part, e.g. `KeyError: 'id'` rather than just `'id'` (test: [`x1_never_raised`](../src/kloggy/tests/test_exceptions.py#L66 "test_x1_never_raised")).
+A cause that was raised shows its traceback as usual (test: [`x1_never_raised_cause`](../src/kloggy/tests/test_exceptions.py#L94 "test_x1_never_raised_cause")).
+
+Below ERROR, it's just the message: e.g. warnings are often expected failures, like a skipped file (test: [`x1_warning`](../src/kloggy/tests/test_exceptions.py#L119 "test_x1_warning")).
+An explicit `exc_info` always wins, also `exc_info=False` asking for no traceback (test: [`x1_explicit_exc_info`](../src/kloggy/tests/test_exceptions.py#L134 "test_x1_explicit_exc_info")).
 
 The record itself isn't changed, only kloggy's output: once the app configures logging, its handlers get the usual stdlib behaviour
-(test: [`x1_app_configured`](../src/kloggy/tests/test_exceptions.py#L92 "test_x1_app_configured")).
+(test: [`x1_app_configured`](../src/kloggy/tests/test_exceptions.py#L160 "test_x1_app_configured")).
 
 **Recommendation:** outside `except` blocks, pass the exception explicitly, whether you use kloggy or not,
 e.g. `logger.error('while parsing %s', path, exc_info=e)`, which keeps the traceback with any logging setup.
